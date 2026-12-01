@@ -8,7 +8,7 @@ This project is open source and welcomes contributions from the Stellar develope
 
 ### Prerequisites
 
-- Node.js >= 18
+- Node.js >= 20 (matches `package.json`'s `engines` field — inherited from `@soroban-devkit/core`'s `@stellar/stellar-sdk` dependency, not an arbitrary choice here)
 - npm >= 9
 
 ### Setup
