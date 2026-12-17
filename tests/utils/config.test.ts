@@ -117,6 +117,41 @@ describe("loadConfig with a non-object config file", () => {
     fs.writeFileSync(path.join(tmpDir, CONFIG_FILE), "[]");
     expect(loadConfig()).toEqual({});
   });
+
+  // #104 — confirm loadConfig() emits a clear, specific warning when the
+  // file is valid JSON but not an object (e.g. an array or null).
+  // Previously, JSON.parse("null") returned null and was handed back
+  // as-is — every command then crashed on `config.network` with
+  // "Cannot read properties of null" rather than a helpful message.
+  it.each([
+    ["null", "null"],
+    ["an array", "[]"],
+    ["a bare string", '"testnet"'],
+    ["a number", "42"],
+  ])(
+    "writes a clear warning to stderr when the config file contains %s instead of an object",
+    (_label, raw) => {
+      fs.writeFileSync(path.join(tmpDir, CONFIG_FILE), raw);
+
+      const stderrChunks: string[] = [];
+      const originalWrite = process.stderr.write.bind(process.stderr);
+      jest
+        .spyOn(process.stderr, "write")
+        .mockImplementation((chunk: string | Uint8Array, ...args: unknown[]): boolean => {
+          stderrChunks.push(typeof chunk === "string" ? chunk : chunk.toString());
+          return originalWrite(chunk, ...(args as Parameters<typeof originalWrite>).slice(1));
+        });
+
+      loadConfig();
+
+      jest.restoreAllMocks();
+
+      const warning = stderrChunks.join("");
+      // The message must name the specific problem ("JSON object") so a
+      // developer immediately knows what to fix, not just "something is wrong".
+      expect(warning).toContain("must contain a JSON object");
+    }
+  );
 });
 
 describe("resolveContractId", () => {

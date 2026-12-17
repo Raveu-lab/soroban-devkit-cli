@@ -270,6 +270,14 @@ The raw redirect above only writes the script. To actually get tab completion, d
 
 Verify it works by typing `sdev <tab>` (top-level commands) or `sdev monitor <tab>` (that command's flags) in a fresh shell. If nothing completes, the script has not been loaded yet — usually a missing `compinit` (zsh) or an unsourced file (bash/fish).
 
+#### Removing completions
+
+Delete the file you wrote and reload the shell:
+
+- **Bash** — `rm /etc/bash_completion.d/sdev` (or remove the line from `~/.bashrc` if you appended it there), then open a new terminal or run `exec bash`.
+- **zsh** — `rm "${fpath[1]}/_sdev"`, then run `autoload -U compinit && compinit` to rebuild the completion cache.
+- **fish** — `rm ~/.config/fish/completions/sdev.fish`; fish reloads completions automatically in new shells.
+
 ---
 
 ### `sdev config init`
@@ -388,6 +396,12 @@ sdev simulate --contract token --method balance --caller GXXXXXX... --rpc-url ht
 ```
 
 Note: `bindings generate` accepts `--rpc-url` but does not send `rpcHeaders` — the underlying stellar-sdk call it uses has no way to attach custom headers.
+
+#### Config file precedence
+
+`sdev` loads `sdev.config.json` from the **current working directory only** — the directory where you run the command. There is no user-level or home-directory config file and no `SDEV_CONFIG_PATH` environment variable. If you run `sdev` from a directory that has no `sdev.config.json`, every field falls back to its command-line default; if the file exists but is malformed or not a JSON object, `sdev` logs a warning to stderr and treats the config as empty rather than exiting.
+
+CLI flags always win over the config file when both supply the same field — `--network`, `--rpc-url`, `--contract`, and `--interval` each override their `sdev.config.json` counterpart.
 
 ---
 

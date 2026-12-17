@@ -131,3 +131,13 @@ Follow the pattern in `src/commands/simulate.ts`:
 - All tests must pass: `npm test`
 - Reference the issue: `feat: add sdev replay command (#12)`
 - No Stellar SDK imports in command files
+
+---
+
+## CI Failures
+
+If CI fails on your PR in a way that looks unrelated to your change — a network timeout, a dependency fetch error, or a test that is flaky on a specific runner — do the following:
+
+1. **Re-run the failing job** from the GitHub Actions UI (click "Re-run failed jobs"). A large fraction of environment-specific failures clear on a re-run.
+2. If it fails again with the same unrelated error, **leave a comment on the PR** describing what failed, paste the relevant log lines, and tag a maintainer (`@Raveu-lab`). Include a note explaining why you believe the failure is not caused by your change.
+3. Do not push an empty commit just to trigger another run — a re-run from the UI is enough and keeps the history clean.
