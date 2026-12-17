@@ -181,3 +181,29 @@ describe("COMMANDS stays in sync with the real CLI", () => {
     );
   });
 });
+describe("sdev completion bash idempotency", () => {
+  it("writes byte-identical output across repeated invocations", () => {
+    const program = new Command();
+    registerCompletion(program);
+
+    const writes: string[] = [];
+    const spy = jest.spyOn(process.stdout, "write").mockImplementation(((chunk: unknown) => {
+      writes.push(String(chunk));
+      return true;
+    }) as typeof process.stdout.write);
+
+    try {
+      program.parse(["node", "sdev", "completion", "bash"]);
+      program.parse(["node", "sdev", "completion", "bash"]);
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(writes).toHaveLength(2);
+    expect(writes[1]).toBe(writes[0]);
+  });
+
+  it("getCompletionScript returns the same bash output on consecutive calls", () => {
+    expect(getCompletionScript("bash")).toBe(getCompletionScript("bash"));
+  });
+});
