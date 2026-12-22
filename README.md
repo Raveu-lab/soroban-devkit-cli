@@ -427,6 +427,8 @@ Not truly global — only the commands that actually talk to an RPC endpoint acc
 | `--rpc-url` | Custom RPC endpoint (overrides `--network`) | — | `simulate`, `monitor`, `bindings generate`, `chain` |
 | `--json` | Output raw JSON instead of formatted tables | `false` | `simulate`, `monitor`, `chain` |
 
+> **Using `--network local`:** Unlike `mainnet`, `testnet`, and `futurenet`, `--network local` targets a standalone local network rather than a public RPC. Make sure you have a local Soroban RPC node running (for example, via Stellar's quickstart Docker image) before running `simulate`, `monitor`, `bindings generate`, or `chain`. If your local node listens on a non-default endpoint, combine `--network local` with `--rpc-url <url>` to override the RPC URL while keeping the standalone network passphrase. If no local RPC node is reachable, the command prints the connection error to `stderr` and exits with code `1`.
+
 ---
 
 ## Configuration File
