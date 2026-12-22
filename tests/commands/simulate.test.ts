@@ -81,3 +81,59 @@ describe("sdev simulate with a blank option", () => {
     expect(ContractSimulator).not.toHaveBeenCalled();
   });
 });
+
+describe("sdev simulate --json on a TTY", () => {
+  const originalIsTTY = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
+  let stdoutSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    Object.defineProperty(process.stdout, "isTTY", {
+      value: true,
+      configurable: true,
+    });
+    stdoutSpy = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    if (originalIsTTY) {
+      Object.defineProperty(process.stdout, "isTTY", originalIsTTY);
+    } else {
+      delete (process.stdout as { isTTY?: boolean }).isTTY;
+    }
+    jest.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it("outputs plain JSON without ANSI color codes even when stdout is a TTY", async () => {
+    const mockResult = {
+      success: true,
+      cost: { minResourceFee: "100" },
+      footprint: { instructions: 1234 },
+      returnValue: 42,
+    };
+    (ContractSimulator as jest.Mock).mockImplementation(() => ({
+      simulate: jest.fn().mockResolvedValue(mockResult),
+    }));
+
+    const program = new Command();
+    registerSimulate(program);
+
+    await program.parseAsync([
+      "node",
+      "sdev",
+      "simulate",
+      "--contract",
+      "CABC",
+      "--method",
+      "balance",
+      "--caller",
+      "GABC",
+      "--json",
+    ]);
+
+    const output = stdoutSpy.mock.calls.map((call) => String(call[0])).join("");
+    expect(output).not.toContain("\u001b");
+    expect(JSON.parse(output)).toEqual(mockResult);
+    expect(process.exitCode).toBe(0);
+  });
+});
