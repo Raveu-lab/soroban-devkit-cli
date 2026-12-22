@@ -429,6 +429,8 @@ Not truly global — only the commands that actually talk to an RPC endpoint acc
 
 > **Using `--network local`:** Unlike `mainnet`, `testnet`, and `futurenet`, `--network local` targets a standalone local network rather than a public RPC. Make sure you have a local Soroban RPC node running (for example, via Stellar's quickstart Docker image) before running `simulate`, `monitor`, `bindings generate`, or `chain`. If your local node listens on a non-default endpoint, combine `--network local` with `--rpc-url <url>` to override the RPC URL while keeping the standalone network passphrase. If no local RPC node is reachable, the command prints the connection error to `stderr` and exits with code `1`.
 
+> **Piped vs. TTY `stdout`:** `sdev` does not branch on `process.stdout.isTTY`, so non-JSON commands produce byte-for-byte identical output whether `stdout` is connected to an interactive terminal or piped/redirected to a file or another process — there are no ANSI color codes, spinners, or layout changes. Error messages and failed simulation results are written to `stderr`, and `sdev` uses `process.exitCode` rather than `process.exit()` so piped `stdout` flushes completely before the process exits.
+
 ---
 
 ## Configuration File
