@@ -525,6 +525,10 @@ Note: `bindings generate` accepts `--rpc-url` but does not send `rpcHeaders` —
 
 CLI flags always win over the config file when both supply the same field — `--network`, `--rpc-url`, `--contract`, and `--interval` each override their `sdev.config.json` counterpart.
 
+#### Monorepo config discovery
+
+`sdev` does not search parent directories for `sdev.config.json`. In a monorepo, you must run `sdev` from the directory containing the config you want to use (or first add that config in the directory where you run it); placing the file at a repository root does not make it available to commands run in nested package directories.
+
 ---
 
 ## Project Structure

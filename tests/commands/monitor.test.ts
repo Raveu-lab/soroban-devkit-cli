@@ -1,3 +1,11 @@
+
+ 
+import { ContractMonitor } from "@soroban-devkit/core";
+import {
+  parsePositiveInt,
+  resolvePollingInterval,
+  registerMonitor,
+} from "../../src/commands/monitor";
 import {
   parsePositiveInt,
   resolveAndValidateContractIds,
@@ -5,6 +13,97 @@ import {
 } from "../../src/commands/monitor";
 
 const REAL_TOKEN_ID = "CCEQRERHTDQU5Q45JRBRWSFF6QS22TWRURAIOH27FK23ZPOB6YNXRHSX";
+jest.mock("@soroban-devkit/core", () => ({
+  ...jest.requireActual("@soroban-devkit/core"),
+  ContractMonitor: jest.fn(),
+}));
+
+describe("registerMonitor --filter", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it.each([
+    ["a single filter", ["transfer"], ["transfer"]],
+    ["multiple filters", ["transfer", "mint"], ["transfer", "mint"]],
+  ])("passes %s through to watch as an array", async (_label, args, expected) => {
+    const monitor: Record<string, jest.Mock> = {
+      start: jest.fn().mockRejectedValue(new Error("stop here")),
+    };
+    const watch = jest.fn(() => monitor);
+    monitor.watch = watch;
+    monitor.on = jest.fn(() => monitor);
+    jest.mocked(ContractMonitor).mockImplementation(() => monitor as never);
+    jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+
+    const program = new Command();
+    registerMonitor(program);
+
+    await program.parseAsync([
+      "node",
+      "sdev",
+      "monitor",
+      "--filter",
+      ...args,
+    ]);
+
+    expect(watch).toHaveBeenCalledWith(
+      
+ } from "commander";
+import { ContractMonitor } from "@soroban-devkit/core";
+import {
+  parsePositiveInt,
+  resolvePollingInterval,
+  registerMonitor,
+} from "../../src/commands/monitor";
+import {
+  parsePositiveInt,
+  resolveAndValidateContractIds,
+  resolvePollingInterval,
+} from "../../src/commands/monitor";
+
+const REAL_TOKEN_ID = "CCEQRERHTDQU5Q45JRBRWSFF6QS22TWRURAIOH27FK23ZPOB6YNXRHSX";
+jest.mock("@soroban-devkit/core", () => ({
+  ...jest.requireActual("@soroban-devkit/core"),
+  ContractMonitor: jest.fn(),
+}));
+
+describe("registerMonitor --filter", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it.each([
+    ["a single filter", ["transfer"], ["transfer"]],
+    ["multiple filters", ["transfer", "mint"], ["transfer", "mint"]],
+  ])("passes %s through to watch as an array", async (_label, args, expected) => {
+    const monitor: Record<string, jest.Mock> = {
+      start: jest.fn().mockRejectedValue(new Error("stop here")),
+    };
+    const watch = jest.fn(() => monitor);
+    monitor.watch = watch;
+    monitor.on = jest.fn(() => monitor);
+    jest.mocked(ContractMonitor).mockImplementation(() => monitor as never);
+    jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+
+    const program = new Command();
+    registerMonitor(program);
+
+    await program.parseAsync([
+      "node",
+      "sdev",
+      "monitor",
+      "--filter",
+      ...args,
+    ]);
+
+    expect(watch).toHaveBeenCalledWith(
+      expect.objectContaining({ eventFilter: expected })
+    );
+  });
+});
 
 describe("parsePositiveInt", () => {
   it("parses a valid positive integer string", () => {

@@ -54,6 +54,42 @@ describe("buildDefaultConfigContent", () => {
   });
 });
 
+describe("sdev config init overwrite protection", () => {
+  let tmpDir: string;
+  let originalCwd: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sdev-config-init-test-"));
+    originalCwd = process.cwd();
+    process.chdir(tmpDir);
+    jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.chdir(originalCwd);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    process.exitCode = undefined;
+  });
+
+  it("running init twice fails with an actionable --force message", async () => {
+    const program = new Command();
+    registerConfig(program);
+
+    await program.parseAsync(["node", "sdev", "config", "init"]);
+    expect(process.exitCode).toBeUndefined();
+    expect(fs.existsSync(path.join(tmpDir, CONFIG_FILE))).toBe(true);
+
+    await program.parseAsync(["node", "sdev", "config", "init"]);
+
+    expect(process.exitCode).toBe(1);
+    expect(process.stderr.write).toHaveBeenCalledWith(
+      "✖ sdev.config.json already exists — pass --force to overwrite it\n"
+    );
+  });
+});
+
 describe("config add-alias", () => {
   const REAL_TOKEN_ID = "CCEQRERHTDQU5Q45JRBRWSFF6QS22TWRURAIOH27FK23ZPOB6YNXRHSX";
   const REAL_MULTISIG_ID = "CCJZKGFUIHYBKZNGO4AW5HHYPJ4PLVYDJ2B342BLG3V5J23KI3CIAKUO";

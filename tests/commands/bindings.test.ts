@@ -1,7 +1,54 @@
 import {
   countGeneratedFunctions,
   successMessage,
+  registerBindings,
 } from "../../src/commands/bindings";
+import { Command } from "commander";
+import { BindingGenerator } from "@soroban-devkit/core";
+
+jest.mock("@soroban-devkit/core", () => ({
+  ...jest.requireActual("@soroban-devkit/core"),
+  BindingGenerator: jest.fn(),
+}));
+
+describe("sdev bindings generate with a nonexistent spec file", () => {
+  beforeEach(() => {
+    jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it("prints a clear file-not-found error that names the missing path", async () => {
+    const missingPath = "./missing-contract-spec.json";
+    (BindingGenerator as unknown as jest.Mock).mockImplementation(() => ({
+      generate: jest.fn().mockRejectedValue({
+        code: "ENOENT",
+        path: missingPath,
+      }),
+      outputPath: jest.fn().mockReturnValue("./generated/CBINDINGS_bindings.ts"),
+    }));
+
+    const program = new Command();
+    registerBindings(program);
+
+    await program.parseAsync([
+      "node",
+      "sdev",
+      "bindings",
+      "generate",
+      "--contract",
+      "CABC",
+    ]);
+
+    expect(process.exitCode).toBe(1);
+    expect(process.stderr.write).toHaveBeenCalledWith(
+      expect.stringContaining(`File not found: ${missingPath}`)
+    );
+  });
+});
 
 describe("successMessage", () => {
   it("includes the exact output path passed to it", () => {
