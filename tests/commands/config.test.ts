@@ -130,4 +130,57 @@ describe("config add-alias", () => {
       });
     }
   });
+
+  it.each([
+    ["name", ["node", "sdev", "config", "add-alias"]],
+    ["contractId", ["node", "sdev", "config", "add-alias", "token"]],
+  ])("reports missing required argument %s", async (argumentName, argv) => {
+    const program = new Command().exitOverride();
+    registerConfig(program);
+
+    try {
+      await program.parseAsync(argv);
+      throw new Error("expected Commander to reject missing arguments");
+    } catch (error) {
+      expect(error).toMatchObject({
+        code: "commander.missingArgument",
+        exitCode: 1,
+      });
+      expect((error as Error).message).toContain(
+        `missing required argument '${argumentName}'`
+      );
+    }
+  });
+});
+
+describe("config validate", () => {
+  let tmpDir: string;
+  let originalCwd: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sdev-config-validate-test-"));
+    originalCwd = process.cwd();
+    process.chdir(tmpDir);
+    jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.chdir(originalCwd);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    process.exitCode = undefined;
+  });
+
+  it("treats a missing config file as valid and exits successfully", async () => {
+    const program = new Command();
+    registerConfig(program);
+
+    await program.parseAsync(["node", "sdev", "config", "validate"]);
+
+    expect(process.exitCode).toBeUndefined();
+    expect(process.stdout.write).toHaveBeenCalledWith(
+      expect.stringContaining("No sdev.config.json found")
+    );
+  });
 });
