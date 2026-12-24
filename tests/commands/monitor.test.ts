@@ -1,4 +1,10 @@
-import { parsePositiveInt, resolvePollingInterval } from "../../src/commands/monitor";
+import {
+  parsePositiveInt,
+  resolveAndValidateContractIds,
+  resolvePollingInterval,
+} from "../../src/commands/monitor";
+
+const REAL_TOKEN_ID = "CCEQRERHTDQU5Q45JRBRWSFF6QS22TWRURAIOH27FK23ZPOB6YNXRHSX";
 
 describe("parsePositiveInt", () => {
   it("parses a valid positive integer string", () => {
@@ -101,6 +107,29 @@ describe("resolvePollingInterval", () => {
     // and > 0, so the two disagreed about whether the same file was valid.
     expect(() => resolvePollingInterval(undefined, 3000.5)).toThrow(
       "sdev.config.json's pollingIntervalMs must be a positive integer, got 3000.5"
+    );
+  });
+});
+
+describe("resolveAndValidateContractIds", () => {
+  it("passes through a raw, valid contract ID unchanged", () => {
+    expect(resolveAndValidateContractIds([REAL_TOKEN_ID], {})).toEqual([REAL_TOKEN_ID]);
+  });
+
+  it("resolves a known alias to its contract ID", () => {
+    const config = { aliases: { token: REAL_TOKEN_ID } };
+    expect(resolveAndValidateContractIds(["token"], config)).toEqual([REAL_TOKEN_ID]);
+  });
+
+  it("throws a clear error for an unknown alias, naming the flag and the value", () => {
+    expect(() => resolveAndValidateContractIds(["not-an-alias"], {})).toThrow(
+      '--contract "not-an-alias" is not a valid contract ID or a known alias'
+    );
+  });
+
+  it("throws a clear error for a malformed contract address", () => {
+    expect(() => resolveAndValidateContractIds(["C123"], {})).toThrow(
+      '--contract "C123" is not a valid contract ID or a known alias'
     );
   });
 });

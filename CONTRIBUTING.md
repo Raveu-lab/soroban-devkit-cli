@@ -4,6 +4,22 @@ This project is open source and welcomes contributions from the Stellar develope
 
 ---
 
+## Quickstart
+
+The commands below take you from a fresh clone to a passing test run. `cli`'s `package.json` depends on `core` via a `file:` path, so both repos must be cloned as siblings:
+
+```bash
+git clone https://github.com/Raveu-lab/soroban-devkit-core.git
+git clone https://github.com/Raveu-lab/soroban-devkit-cli.git
+
+cd soroban-devkit-core && npm install && npm run build && cd ..
+cd soroban-devkit-cli && npm install && npm run build
+
+npm test
+```
+
+---
+
 ## Getting Started
 
 ### Prerequisites

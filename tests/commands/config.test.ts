@@ -130,7 +130,6 @@ describe("config add-alias", () => {
       });
     }
   });
-
   it.each([
     ["name", ["node", "sdev", "config", "add-alias"]],
     ["contractId", ["node", "sdev", "config", "add-alias", "token"]],
@@ -150,6 +149,19 @@ describe("config add-alias", () => {
         `missing required argument '${argumentName}'`
       );
     }
+  });
+
+  it("prints the resolved config path without requiring the file to exist", async () => {
+    expect(fs.existsSync(path.join(tmpDir, CONFIG_FILE))).toBe(false);
+
+    const program = new Command();
+    registerConfig(program);
+    await program.parseAsync(["node", "sdev", "config", "path"]);
+
+    expect(process.exitCode).toBeUndefined();
+    expect(process.stdout.write).toHaveBeenCalledWith(
+      path.join(tmpDir, CONFIG_FILE) + "\n",
+    );
   });
 });
 
@@ -184,3 +196,4 @@ describe("config validate", () => {
     );
   });
 });
+

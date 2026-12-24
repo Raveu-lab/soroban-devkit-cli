@@ -1,3 +1,5 @@
+import * as fs from "fs";
+import * as path from "path";
 import { Command } from "commander";
 import { BindingGenerator } from "@soroban-devkit/core";
 import { printSuccess, printError, extractErrorMessage } from "../utils/format";
@@ -42,6 +44,7 @@ export function registerBindings(program: Command): void {
     .description("Generate TypeScript bindings from a contract's on-chain WASM spec")
     .requiredOption("--contract <id>", "Contract ID in C... format")
     .option("--output <dir>", "Output directory for generated files", "./generated")
+    .option("--out <path>", "Explicit output file path, overriding the derived filename")
     .option("--network <network>", "Network: mainnet | testnet | futurenet | local")
     .option("--rpc-url <url>", "Custom RPC endpoint (overrides --network)")
     .action(async (opts) => {
@@ -50,14 +53,21 @@ export function registerBindings(program: Command): void {
         const network = opts.network ?? config.network ?? "testnet";
         const contractId = resolveContractId(opts.contract, config);
         const networkConfig = resolveNetworkConfig(network, opts.rpcUrl, config.rpcHeaders);
+        const outputDir = opts.out ? path.dirname(opts.out) : opts.output;
         const gen = new BindingGenerator({
           contractId,
-          outputDir: opts.output,
+          outputDir,
           network: networkConfig,
         });
         const bindingsContent = await gen.generate();
+        let outputPath = gen.outputPath();
+        if (opts.out && path.resolve(outputPath) !== path.resolve(opts.out)) {
+          fs.mkdirSync(path.dirname(opts.out), { recursive: true });
+          fs.renameSync(outputPath, opts.out);
+          outputPath = opts.out;
+        }
         printSuccess(
-          successMessage(gen.outputPath(), countGeneratedFunctions(bindingsContent))
+          successMessage(outputPath, countGeneratedFunctions(bindingsContent))
         );
       } catch (err) {
         printError(extractErrorMessage(err));

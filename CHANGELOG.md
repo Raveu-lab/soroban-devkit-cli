@@ -12,10 +12,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `sdev bindings generate --out <path>` — an explicit output file path, overriding the derived `<contract>_bindings.ts` filename inside `--output`'s directory.
+- `sdev monitor --contract` now validates each value (after alias resolution) with core's `isValidContractId`, and reports a clear error naming the offending value before polling starts, instead of letting a malformed address or typo'd alias surface later as an opaque RPC error.
+- `README.md` FAQ entry answering "why do I need to clone `soroban-devkit-core` too" (tracked by the npm-publish work in [#20](https://github.com/Raveu-lab/soroban-devkit-cli/issues/20)).
+- A test confirming each generated shell completion script is syntactically valid for its shell (`bash -n`, `zsh -n`, fish's `--no-execute`), skipped gracefully when that shell isn't installed — documented there: CI's `node:20-alpine` build image has none of bash, zsh or fish installed, only busybox `ash`.
 - `sdev monitor --filter` now takes one or more event names (space-separated, like `--contract`), following core's new `eventFilter: string | string[]` support — any event matching any of the given names passes.
 - `sdev config add-alias <name> <contractId>` — adds or updates one `aliases` entry in `sdev.config.json` without hand-editing the file. Validates `<contractId>` as a real strkey before writing anything, and merges into whatever's already there (`addAlias()` in `utils/config.ts`, pure and tested) rather than overwriting other fields or aliases; reads the existing file through `parseConfig`, not `loadConfig()`, so a malformed file is reported instead of silently replaced with just the one new alias.
 - `sdev config init` — writes a starter `sdev.config.json` (`{ "network": "testnet" }`) in the current directory instead of requiring a hand-written one. Deliberately minimal rather than a fully filled-in scaffold with every documented field: a placeholder contract ID or alias would fail `sdev config validate`'s real strkey check the moment anyone ran it against their own untouched scaffold, which is a worse first impression than an honest, small, already-valid starting point. Refuses to overwrite an existing file; `--force` overwrites it anyway.
 - `demo/` — a walkthrough of every command against the live testnet deployments, with real captured output rather than illustrative snippets, plus `demo/run.sh` to reproduce it. The repo previously had no way for a reader to see the tool working without installing it, cloning the contracts and finding a deployed address themselves.
+- `sdev config path` — prints the resolved `sdev.config.json` path `loadConfig()` would use, without requiring the file to exist. Useful for debugging "why isn't my config being picked up".
+- README now documents the exit codes (`0`/`1`) used consistently across every command, in one table.
 
 - `sdev simulate`, `sdev decode`, `sdev monitor`, `sdev bindings generate` — the initial scaffold.
 - `sdev.config.json` support for contract aliases (`--contract` can take a friendly name instead of a raw `C...` ID).

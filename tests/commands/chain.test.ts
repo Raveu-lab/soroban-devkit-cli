@@ -90,3 +90,46 @@ describe("sdev chain with an empty --steps array", () => {
     expect(ContractSimulator).not.toHaveBeenCalled();
   });
 });
+
+describe("sdev chain --continue-on-failure", () => {
+  const STEPS = '[{"contract":"CABC","method":"get","caller":"GABC"}]';
+
+  beforeEach(() => {
+    jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it("stops at the first failure by default (stopOnFailure: true)", async () => {
+    const simulateSequence = jest.fn().mockResolvedValue([{ success: true }]);
+    jest.mocked(ContractSimulator).mockImplementation(() => ({ simulateSequence }) as never);
+    const program = new Command();
+    registerChain(program);
+
+    await program.parseAsync(["node", "sdev", "chain", "--steps", STEPS]);
+
+    expect(simulateSequence).toHaveBeenCalledWith(expect.anything(), { stopOnFailure: true });
+  });
+
+  it("passes stopOnFailure: false when --continue-on-failure is set", async () => {
+    const simulateSequence = jest.fn().mockResolvedValue([{ success: true }]);
+    jest.mocked(ContractSimulator).mockImplementation(() => ({ simulateSequence }) as never);
+    const program = new Command();
+    registerChain(program);
+
+    await program.parseAsync([
+      "node",
+      "sdev",
+      "chain",
+      "--steps",
+      STEPS,
+      "--continue-on-failure",
+    ]);
+
+    expect(simulateSequence).toHaveBeenCalledWith(expect.anything(), { stopOnFailure: false });
+  });
+});

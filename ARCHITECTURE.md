@@ -346,7 +346,8 @@ soroban-devkit-cli/
 │   │   ├── config.test.ts
 │   │   ├── format.test.ts
 │   │   ├── network.test.ts
-│   │   └── completion.test.ts
+│   │   ├── completion.test.ts
+│   │   └── completion-syntax.test.ts
 │   └── stdout-flush.test.ts
 ├── package.json
 ├── tsconfig.json

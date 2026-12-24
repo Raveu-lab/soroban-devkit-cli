@@ -88,6 +88,13 @@ export function registerConfig(program: Command): void {
     });
 
   config
+    .command("path")
+    .description("Print the resolved sdev.config.json path loadConfig() would use")
+    .action(() => {
+      process.stdout.write(path.resolve(process.cwd(), CONFIG_FILE) + "\n");
+    });
+
+  config
     .command("validate")
     .description("Validate sdev.config.json's shape and report any errors")
     .action(() => {

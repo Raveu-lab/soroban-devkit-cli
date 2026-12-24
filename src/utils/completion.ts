@@ -55,7 +55,7 @@ export const COMMANDS: CommandSpec[] = [
   {
     name: "bindings",
     subcommands: ["generate"],
-    flags: ["--contract", "--output", "--network", "--rpc-url"],
+    flags: ["--contract", "--output", "--out", "--network", "--rpc-url"],
   },
   {
     name: "chain",
