@@ -473,6 +473,8 @@ Every command uses the same two codes — there's no command-specific numbering 
 
 ## Configuration File
 
+`sdev.config.json` is optional. Most commands work with CLI flags alone, and a missing file is treated as an empty config with no defaults. Create a config only when you want to reuse settings such as a network, contract aliases, RPC headers, or a monitor polling interval.
+
 You can set defaults in a `sdev.config.json` file in your project root to avoid repeating flags:
 
 ```json

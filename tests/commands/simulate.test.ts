@@ -81,3 +81,19 @@ describe("sdev simulate with a blank option", () => {
     expect(ContractSimulator).not.toHaveBeenCalled();
   });
 });
+
+describe("sdev simulate help", () => {
+  it("includes a concrete invocation using the required options", () => {
+    const program = new Command();
+    registerSimulate(program);
+
+    const simulate = program.commands.find((command) => command.name() === "simulate");
+    expect(simulate).toBeDefined();
+    const help = simulate!.helpInformation();
+
+    expect(help).toContain("Example:");
+    expect(help).toContain("sdev simulate --contract");
+    expect(help).toContain("--method balance");
+    expect(help).toContain("--caller GC3BJ52UL6CBAJBSZRX5DIPHXUW6OGJFVWMQKV3GLBMXHEZ66BWLXZN6");
+  });
+});

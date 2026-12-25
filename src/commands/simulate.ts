@@ -43,6 +43,13 @@ export function registerSimulate(program: Command): void {
   program
     .command("simulate")
     .description("Simulate a Soroban contract call and inspect cost and resource footprint")
+    .addHelpText(
+      "after",
+      `
+Example:
+  $ sdev simulate --contract CCIHBZTH725SORDJYCH74HKP7GSSC52S6JT3BNH2JEQDLAKY5UXUSXST --method balance --caller GC3BJ52UL6CBAJBSZRX5DIPHXUW6OGJFVWMQKV3GLBMXHEZ66BWLXZN6 --network testnet --args '["GC3BJ52UL6CBAJBSZRX5DIPHXUW6OGJFVWMQKV3GLBMXHEZ66BWLXZN6"]'
+`
+    )
     .requiredOption("--contract <id>", "Contract ID in C... format")
     .requiredOption("--method <name>", "Contract function name to call")
     .requiredOption("--caller <address>", "Caller account public key in G... format")
