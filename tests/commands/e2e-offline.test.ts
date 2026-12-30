@@ -56,6 +56,17 @@ describe("sdev decode / completion (subprocess e2e)", () => {
       expect(result.stdout).toContain("sdev");
     });
 
+    it("lists the supported shells with --list and no shell argument", () => {
+      const result = run(["completion", "--list"]);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe("bash\nzsh\nfish\n");
+    });
+
+    it("exits non-zero when no shell and no --list is given", () => {
+      const result = run(["completion"]);
+      expect(result.status).toBe(1);
+    });
+
     it("exits non-zero for an unsupported shell", () => {
       const result = run(["completion", "powershell"]);
       expect(result.status).toBe(1);

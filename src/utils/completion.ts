@@ -61,7 +61,7 @@ export const COMMANDS: CommandSpec[] = [
     name: "chain",
     flags: ["--steps", "--network", "--rpc-url", "--continue-on-failure", "--json"],
   },
-  { name: "completion", flags: [] },
+  { name: "completion", flags: ["--list"] },
   // `init`'s --force and `validate`'s no-flags both flatten into this one
   // list — completion has no notion of "this flag belongs to that specific
   // subcommand", so --force gets offered under `config validate` too. A

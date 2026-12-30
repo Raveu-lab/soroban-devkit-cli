@@ -16,7 +16,8 @@ export function registerCompletion(program: Command): void {
   program
     .command("completion")
     .description(`Print a shell completion script (${SUPPORTED_SHELLS.join(", ")})`)
-    .argument("<shell>", `Shell to generate a completion script for (${SUPPORTED_SHELLS.join(", ")})`)
+    .argument("[shell]", `Shell to generate a completion script for (${SUPPORTED_SHELLS.join(", ")})`)
+    .option("--list", "List the supported shells")
     .addHelpText(
       "after",
       `
@@ -26,7 +27,16 @@ Examples:
   $ sdev completion fish > ~/.config/fish/completions/sdev.fish
 `
     )
-    .action((shell: string) => {
+    .action((shell: string | undefined, options: { list?: boolean }) => {
+      if (options.list) {
+        process.stdout.write(SUPPORTED_SHELLS.join("\n") + "\n");
+        return;
+      }
+      if (!shell) {
+        printError(`Missing required argument 'shell'. Supported: ${SUPPORTED_SHELLS.join(", ")}`);
+        process.exitCode = 1;
+        return;
+      }
       try {
         process.stdout.write(getCompletionScript(shell));
       } catch (err) {

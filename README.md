@@ -285,7 +285,7 @@ Stops at the first failing step by default; pass `--continue-on-failure` to run 
 
 ### `sdev completion`
 
-Print a shell completion script for `bash`, `zsh`, or `fish`.
+Print a shell completion script for `bash`, `zsh`, or `fish`. Use `sdev completion --list` to print the supported shell names.
 
 ```bash
 sdev completion bash > /etc/bash_completion.d/sdev   # or: >> ~/.bashrc
