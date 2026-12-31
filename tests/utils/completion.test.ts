@@ -18,6 +18,16 @@ describe("getCompletionScript", () => {
     expect(script.length).toBeGreaterThan(0);
   });
 
+  it.each(SUPPORTED_SHELLS)(
+    "generates a script for %s without trailing blank lines or trailing whitespace",
+    (shell) => {
+      const script = getCompletionScript(shell);
+      expect(script.endsWith("\n")).toBe(true);
+      expect(script).not.toMatch(/\n[ \t]*\n$/);
+      expect(script.trimEnd() + "\n").toBe(script);
+    }
+  );
+
   it("bash script lists every top-level command", () => {
     const script = getCompletionScript("bash");
     for (const cmd of ["simulate", "decode", "monitor", "bindings", "chain", "completion", "config"]) {
