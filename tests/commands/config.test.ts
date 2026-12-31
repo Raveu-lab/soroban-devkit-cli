@@ -54,6 +54,42 @@ describe("buildDefaultConfigContent", () => {
   });
 });
 
+describe("sdev config init overwrite protection", () => {
+  let tmpDir: string;
+  let originalCwd: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sdev-config-init-test-"));
+    originalCwd = process.cwd();
+    process.chdir(tmpDir);
+    jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.chdir(originalCwd);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    process.exitCode = undefined;
+  });
+
+  it("running init twice fails with an actionable --force message", async () => {
+    const program = new Command();
+    registerConfig(program);
+
+    await program.parseAsync(["node", "sdev", "config", "init"]);
+    expect(process.exitCode).toBeUndefined();
+    expect(fs.existsSync(path.join(tmpDir, CONFIG_FILE))).toBe(true);
+
+    await program.parseAsync(["node", "sdev", "config", "init"]);
+
+    expect(process.exitCode).toBe(1);
+    expect(process.stderr.write).toHaveBeenCalledWith(
+      "✖ sdev.config.json already exists — pass --force to overwrite it\n"
+    );
+  });
+});
+
 describe("config add-alias", () => {
   const REAL_TOKEN_ID = "CCEQRERHTDQU5Q45JRBRWSFF6QS22TWRURAIOH27FK23ZPOB6YNXRHSX";
   const REAL_MULTISIG_ID = "CCJZKGFUIHYBKZNGO4AW5HHYPJ4PLVYDJ2B342BLG3V5J23KI3CIAKUO";
@@ -130,4 +166,70 @@ describe("config add-alias", () => {
       });
     }
   });
+  it.each([
+    ["name", ["node", "sdev", "config", "add-alias"]],
+    ["contractId", ["node", "sdev", "config", "add-alias", "token"]],
+  ])("reports missing required argument %s", async (argumentName, argv) => {
+    const program = new Command().exitOverride();
+    registerConfig(program);
+
+    try {
+      await program.parseAsync(argv);
+      throw new Error("expected Commander to reject missing arguments");
+    } catch (error) {
+      expect(error).toMatchObject({
+        code: "commander.missingArgument",
+        exitCode: 1,
+      });
+      expect((error as Error).message).toContain(
+        `missing required argument '${argumentName}'`
+      );
+    }
+  });
+
+  it("prints the resolved config path without requiring the file to exist", async () => {
+    expect(fs.existsSync(path.join(tmpDir, CONFIG_FILE))).toBe(false);
+
+    const program = new Command();
+    registerConfig(program);
+    await program.parseAsync(["node", "sdev", "config", "path"]);
+
+    expect(process.exitCode).toBeUndefined();
+    expect(process.stdout.write).toHaveBeenCalledWith(
+      path.join(tmpDir, CONFIG_FILE) + "\n",
+    );
+  });
 });
+
+describe("config validate", () => {
+  let tmpDir: string;
+  let originalCwd: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sdev-config-validate-test-"));
+    originalCwd = process.cwd();
+    process.chdir(tmpDir);
+    jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.chdir(originalCwd);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    process.exitCode = undefined;
+  });
+
+  it("treats a missing config file as valid and exits successfully", async () => {
+    const program = new Command();
+    registerConfig(program);
+
+    await program.parseAsync(["node", "sdev", "config", "validate"]);
+
+    expect(process.exitCode).toBeUndefined();
+    expect(process.stdout.write).toHaveBeenCalledWith(
+      expect.stringContaining("No sdev.config.json found")
+    );
+  });
+});
+

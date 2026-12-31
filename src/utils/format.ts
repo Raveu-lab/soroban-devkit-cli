@@ -87,6 +87,13 @@ export function formatEventJson(event: ContractEvent): string {
  * only "[object Object]" instead of the SDK's actual, useful message.
  */
 export function extractErrorMessage(err: unknown): string {
+  if (typeof err === "object" && err !== null) {
+    const code = "code" in err ? (err as { code?: unknown }).code : undefined;
+    const path = "path" in err ? (err as { path?: unknown }).path : undefined;
+    if (code === "ENOENT" && typeof path === "string") {
+      return `File not found: ${path}`;
+    }
+  }
   if (err instanceof Error) {
     return err.message;
   }

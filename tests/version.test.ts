@@ -11,6 +11,15 @@ class ExitSignal extends Error {
   }
 }
 
+/**
+ * Semver 2.0.0 — MAJOR.MINOR.PATCH with optional pre-release and build
+ * metadata. Anchored so the whole trimmed output has to be a version string:
+ * a regression that adds a prefix or suffix (`sdev 0.1.0`, `v0.1.0`,
+ * `0.1.0\n...`) fails to match rather than passing on a substring.
+ */
+const SEMVER_PATTERN =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+
 describe("sdev --version", () => {
   let tmpDir: string;
   let originalCwd: string;
@@ -30,9 +39,12 @@ describe("sdev --version", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("prints the package version from an empty directory without touching sdev.config.json", () => {
-    expect(fs.readdirSync(tmpDir)).toEqual([]);
-
+  /** Run the CLI with `--version`, capturing stdout, the exit signal, and every path the CLI touched. */
+  function runVersionCommand(): {
+    exit: ExitSignal | undefined;
+    stdout: string;
+    touchedPaths: string[];
+  } {
     let stdout = "";
     jest.spyOn(process.stdout, "write").mockImplementation((chunk) => {
       stdout += String(chunk);
@@ -61,8 +73,23 @@ describe("sdev --version", () => {
       }
     });
 
+    return { exit, stdout, touchedPaths };
+  }
+
+  it("prints the package version from an empty directory without touching sdev.config.json", () => {
+    expect(fs.readdirSync(tmpDir)).toEqual([]);
+
+    const { exit, stdout, touchedPaths } = runVersionCommand();
+
     expect(exit?.code).toBe(0);
     expect(stdout.trim()).toBe(version);
     expect(touchedPaths.filter((p) => p.endsWith(CONFIG_FILE))).toEqual([]);
+  });
+
+  it("prints a parseable semver string other tooling could rely on", () => {
+    const { exit, stdout } = runVersionCommand();
+
+    expect(exit?.code).toBe(0);
+    expect(stdout.trim()).toMatch(SEMVER_PATTERN);
   });
 });

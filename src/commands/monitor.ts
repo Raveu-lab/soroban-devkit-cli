@@ -1,5 +1,5 @@
 import { Command } from "commander";
-import { ContractMonitor } from "@soroban-devkit/core";
+import { ContractMonitor, isValidContractId } from "@soroban-devkit/core";
 import {
   printEvent,
   printEventJson,
@@ -7,8 +7,29 @@ import {
   extractErrorMessage,
   formatWatchBanner,
 } from "../utils/format";
-import { loadConfig, resolveContractId } from "../utils/config";
+import { SdevConfig, loadConfig, resolveContractId } from "../utils/config";
 import { resolveNetworkConfig } from "../utils/network";
+
+/**
+ * Resolve each --contract value against sdev.config.json's aliases, then
+ * validate the result. Catches a typo'd alias or a malformed address here,
+ * with a message naming the offending value, instead of letting it reach
+ * ContractMonitor and surface as an opaque RPC error once polling starts.
+ */
+export function resolveAndValidateContractIds(
+  idsOrAliases: string[],
+  config: SdevConfig
+): string[] {
+  return idsOrAliases.map((idOrAlias) => {
+    const resolved = resolveContractId(idOrAlias, config);
+    if (!isValidContractId(resolved)) {
+      throw new Error(
+        `--contract "${idOrAlias}" is not a valid contract ID or a known alias`
+      );
+    }
+    return resolved;
+  });
+}
 
 /**
  * Parse a CLI numeric flag as a positive integer.
@@ -96,8 +117,9 @@ Examples:
         const config = loadConfig();
         const network = opts.network ?? config.network ?? "testnet";
         const networkConfig = resolveNetworkConfig(network, opts.rpcUrl, config.rpcHeaders);
-        const contractIds = (opts.contract ?? config.contracts ?? []).map((id: string) =>
-          resolveContractId(id, config)
+        const contractIds = resolveAndValidateContractIds(
+          opts.contract ?? config.contracts ?? [],
+          config
         );
         const pollingIntervalMs = resolvePollingInterval(opts.interval, config.pollingIntervalMs);
 

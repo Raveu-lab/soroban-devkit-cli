@@ -17,6 +17,15 @@ export function registerCompletion(program: Command): void {
     .command("completion")
     .description(`Print a shell completion script (${SUPPORTED_SHELLS.join(", ")})`)
     .argument("<shell>", `Shell to generate a completion script for (${SUPPORTED_SHELLS.join(", ")})`)
+    .addHelpText(
+      "after",
+      `
+Examples:
+  $ sdev completion bash > /etc/bash_completion.d/sdev
+  $ sdev completion zsh > "\${fpath[1]}/_sdev"
+  $ sdev completion fish > ~/.config/fish/completions/sdev.fish
+`
+    )
     .action((shell: string) => {
       try {
         process.stdout.write(getCompletionScript(shell));

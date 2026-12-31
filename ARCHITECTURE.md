@@ -287,6 +287,8 @@ interface SdevConfig {
 
 Resolves a `--network` name (or `sdev.config.json`'s `network`) to a full `NetworkConfig`, optionally overriding `rpcUrl` (from `--rpc-url`) and attaching `headers` (from `rpcHeaders`). Always returns a new object — never mutates core's shared `NETWORK_CONFIGS` entries.
 
+`--rpc-url` is **not** validated or resolved. Unlike `--network`, whose value must be one of `mainnet | testnet | futurenet | local` (anything else throws `Unknown network "..."`), a non-empty `--rpc-url` is copied verbatim into the returned `NetworkConfig`'s `rpcUrl`, replacing the named network's default endpoint. There is no relative-resolution behavior: `sdev` never resolves the value against the current working directory or against the named network's URL, so `--rpc-url ./node` (or any other non-absolute value) is passed through unchanged and only fails later, inside `@soroban-devkit/core`'s HTTP client, when it tries to make the request — not with a CLI-side validation error. The one special case is the empty string: `--rpc-url ""` is falsy and treated as "not provided", so the named network's default RPC URL is used instead. A working value is an absolute `http(s)://host` URL, but that requirement comes from the HTTP client, not from `sdev`.
+
 ### `utils/completion.ts`
 
 Generates bash/zsh/fish completion scripts from one command+flags table (`COMMANDS`). Pure string generation — no shell is invoked, nothing is written to disk here; `commands/completion.ts` handles printing to stdout.
@@ -344,7 +346,8 @@ soroban-devkit-cli/
 │   │   ├── config.test.ts
 │   │   ├── format.test.ts
 │   │   ├── network.test.ts
-│   │   └── completion.test.ts
+│   │   ├── completion.test.ts
+│   │   └── completion-syntax.test.ts
 │   └── stdout-flush.test.ts
 ├── package.json
 ├── tsconfig.json
@@ -360,6 +363,41 @@ soroban-devkit-cli/
 |---------|-----|
 | `@soroban-devkit/core` | All Stellar/Soroban logic |
 | `commander` | Argument parsing and sub-command routing |
+
+---
+
+## Network dependency per command
+
+Which commands talk to an RPC endpoint and which run entirely offline. The
+network call always happens inside `@soroban-devkit/core` — the CLI itself
+only resolves `--network`/`--rpc-url` into a `NetworkConfig` and hands it to
+core — but a command is "online" precisely when it does that and then lets
+core issue the request.
+
+| Command | Network | Why |
+|---------|---------|-----|
+| `sdev simulate` | **Online** | Calls `ContractSimulator.simulate()`, which sends `simulateTransaction` to the resolved RPC endpoint. |
+| `sdev chain` | **Online** | Calls `ContractSimulator.simulateSequence()` — one RPC simulation per `--steps` entry. |
+| `sdev monitor` | **Online** | Calls `ContractMonitor.watch()`, which polls the RPC endpoint for events for as long as it runs. |
+| `sdev bindings generate` | **Online** | Calls `BindingGenerator.generate()`, which fetches the deployed contract's on-chain WASM spec over RPC (core's `Client.from()`). |
+| `sdev decode` | **Offline** | `EventDecoder.decode()` is pure XDR decoding on the `--data`/stdin input; nothing leaves the machine. |
+| `sdev completion` | **Offline** | Pure string generation from the static `COMMANDS` table in `utils/completion.ts`. |
+| `sdev config init` | **Offline** | Writes a local `sdev.config.json`. |
+| `sdev config add-alias` | **Offline** | Validates the contract ID locally via core's `isValidContractId` (a strkey check), then writes the file. |
+| `sdev config validate` | **Offline** | Reads and validates the local `sdev.config.json` via the pure `parseConfig`/`validateConfig` helpers. |
+
+The tell is the flags: only the four online commands accept `--network` and
+`--rpc-url` (and `bindings generate` accepts `--rpc-url`). The offline
+commands don't register those options at all, so Commander rejects them with
+`error: unknown option`. `--json` is a formatting flag, not a network one, and
+appears on `simulate`/`monitor`/`chain` only.
+
+**For contributors writing tests:** only the four online commands can make a
+real network call. A test that exercises their success path has to mock
+`@soroban-devkit/core` (as `tests/commands/simulate.test.ts` does with
+`jest.mock`) or be kept out of the default `npm test` run — otherwise it needs
+a reachable RPC endpoint and will be flaky or blocked in CI. Tests for the five
+offline commands never touch the network and need no such guarding.
 
 ---
 

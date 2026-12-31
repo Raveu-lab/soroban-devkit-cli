@@ -187,6 +187,13 @@ describe("format utilities", () => {
       expect(extractErrorMessage(new Error("boom"))).toBe("boom");
     });
 
+    it("names the missing file path for ENOENT errors", () => {
+      const missingPath = "./missing-contract-spec.json";
+      expect(
+        extractErrorMessage({ code: "ENOENT", path: missingPath }),
+      ).toBe(`File not found: ${missingPath}`);
+    });
+
     it("returns .message from a thrown plain object that isn't an Error instance", () => {
       // @stellar/stellar-sdk/contract's Client.from() throws exactly this
       // shape for a non-existent contract — confirmed live: a plain
